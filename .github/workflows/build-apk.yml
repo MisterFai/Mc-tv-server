@@ -23,8 +23,23 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload APK (artifact)
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Commit APK to build-output branch
+        run: |
+          mkdir -p /tmp/apk-out
+          cp app/build/outputs/apk/debug/*.apk /tmp/apk-out/
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin build-output || true
+          git checkout -B build-output
+          git rm -rf --ignore-unmatch '*.apk' > /dev/null 2>&1 || true
+          mkdir -p dist
+          cp /tmp/apk-out/*.apk dist/
+          git add dist/*.apk
+          git commit -m "Build APK ${{ github.sha }}" --allow-empty
+          git push --force origin build-output
